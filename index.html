@@ -404,12 +404,19 @@
   });
 
   // ---- location ----
+  // Precise GPS first; if it is slow (common indoors), retry once with a quicker Wi-Fi/network reading.
+  // Error messages tell staff exactly what to fix: blocked permission vs. no signal.
+  var LOC_BLOCKED='Location is blocked for this app. Android: tap the icon left of the address bar, then Permissions, Location, Allow. iPhone: Settings, Privacy & Security, Location Services, turn it On, then Chrome/Safari, While Using the App. Then tap again.';
+  var LOC_NOSIGNAL='Your phone could not find your location. Make sure Location is turned On in your phone settings, move near a window, and tap again.';
   function getGps(cb){
-    if(!navigator.geolocation){cb(cfg.requireLocation?'This device cannot share its location.':null,'','');return}
-    navigator.geolocation.getCurrentPosition(
-      function(p){cb(null,p.coords.latitude,p.coords.longitude)},
-      function(){cb(cfg.requireLocation?'Could not get your location. Allow location access and try again.':null,'','')},
-      {timeout:10000,enableHighAccuracy:true,maximumAge:0});
+    if(!navigator.geolocation){cb(cfg.requireLocation?'This browser cannot share location. Please open the link in Chrome.':null,'','');return}
+    function ok(p){cb(null,p.coords.latitude,p.coords.longitude)}
+    function fail(e){cb(cfg.requireLocation?(e&&e.code===1?LOC_BLOCKED:LOC_NOSIGNAL):null,'','')}
+    navigator.geolocation.getCurrentPosition(ok,function(e){
+      if(e&&e.code===1)return fail(e);
+      say('Still finding your location…');
+      navigator.geolocation.getCurrentPosition(ok,fail,{timeout:20000,enableHighAccuracy:false,maximumAge:60000});
+    },{timeout:12000,enableHighAccuracy:true,maximumAge:0});
   }
 
   // ---- run one action: GPS, then server call ----
