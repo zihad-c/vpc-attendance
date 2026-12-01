@@ -122,6 +122,13 @@
   .pinin input{flex:1;letter-spacing:.3em;font-weight:700}
   .pinin button{min-width:72px;border:0;border-radius:9px;background:#fff;color:var(--band);font:inherit;font-weight:800}
   .forget{display:inline-block;margin-top:8px;font-size:13px;color:#b9d8de}
+  .lochelp{margin-top:10px;padding:12px 14px;border-radius:9px;background:#fff;border:1px solid var(--line)}
+  .lhbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lhbtns button{min-height:48px;border-radius:9px;font:inherit;font-weight:700;font-size:14.5px;border:1.5px solid var(--accent);background:#fff;color:var(--accent)}
+  .lhbtns #lhSkip{border-color:var(--warm);color:var(--warm)}
+  .lhtext{margin-top:10px;font-size:14px;white-space:pre-line;background:var(--field);border-radius:8px;padding:10px 12px}
+  .lhnote{margin:10px 0 6px;font-size:13px;color:var(--muted)}
+  #lhRetry{width:100%}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -152,6 +159,15 @@
     <button type="button" id="tabLog">Team Log</button>
   </div>
   <div id="msg" role="status"></div>
+  <div id="locHelp" class="lochelp" hidden>
+    <div class="lhbtns"><button type="button" id="lhFix">Fix location</button><button type="button" id="lhSkip">Continue without location</button></div>
+    <div id="lhSteps" hidden>
+      <p class="lhnote">Choose your phone:</p>
+      <div class="chips" id="lhPhones"></div>
+      <div id="lhText" class="lhtext"></div>
+      <button type="button" id="lhRetry" class="plain">I fixed it, try again</button>
+    </div>
+  </div>
 
   <!-- OFFICE -->
   <section class="card" id="pOffice">
@@ -323,7 +339,7 @@
 
   // ---- tabs ----
   function setTab(t){
-    tab=t; store('tab',t);
+    tab=t; store('tab',t); pending=null; hideLocHelp();
     $('pOffice').hidden=t!=='office'; $('pRehab').hidden=t!=='rehab'; $('pLog').hidden=t!=='log';
     $('empBox').hidden=t==='log';
     $('tabOffice').classList.toggle('on',t==='office'); $('tabRehab').classList.toggle('on',t==='rehab'); $('tabLog').classList.toggle('on',t==='log');
@@ -336,6 +352,7 @@
 
   // ---- employee ----
   $('emp').onchange=function(){
+    pending=null; hideLocHelp();
     store('emp',this.value);
     // a new person starts with an empty trip form, not the previous person's patient
     ['patientId','patient','contact','location','taBill','otherNote','notes'].forEach(function(id){$(id).value=''});
@@ -406,12 +423,12 @@
   // ---- location ----
   // Precise GPS first; if it is slow (common indoors), retry once with a quicker Wi-Fi/network reading.
   // Error messages tell staff exactly what to fix: blocked permission vs. no signal.
-  var LOC_BLOCKED='Location is blocked for this app. Android: tap the icon left of the address bar, then Permissions, Location, Allow. iPhone: Settings, Privacy & Security, Location Services, turn it On, then Chrome/Safari, While Using the App. Then tap again.';
-  var LOC_NOSIGNAL='Your phone could not find your location. Make sure Location is turned On in your phone settings, move near a window, and tap again.';
+  var LOC_BLOCKED='Location is blocked for this app. Tap Fix location below to see how to allow it.';
+  var LOC_NOSIGNAL='Your phone could not find your location. Move near a window and try again, or tap Fix location below.';
   function getGps(cb){
     if(!navigator.geolocation){cb(cfg.requireLocation?'This browser cannot share location. Please open the link in Chrome.':null,'','');return}
     function ok(p){cb(null,p.coords.latitude,p.coords.longitude)}
-    function fail(e){cb(cfg.requireLocation?(e&&e.code===1?LOC_BLOCKED:LOC_NOSIGNAL):null,'','')}
+    function fail(e){cb(cfg.requireLocation?(e&&e.code===1?LOC_BLOCKED:LOC_NOSIGNAL):null,'','',e&&e.code)}
     navigator.geolocation.getCurrentPosition(ok,function(e){
       if(e&&e.code===1)return fail(e);
       say('Still finding your location…');
@@ -420,18 +437,60 @@
   }
 
   // ---- run one action: GPS, then server call ----
+  var pending=null;   // the action that failed because of location, so it can be retried or sent without it
   function run(fnName,args,payload,after){
-    busy=true;render();say('Getting location…');
-    getGps(function(err,lat,lng){
-      if(err){busy=false;say(err,'err');render();return}
-      payload.employee=$('emp').value;payload.lat=lat;payload.lng=lng;payload.pin=pinOf($('emp').value);
-      say('Saving…');
-      var g=google.script.run.withSuccessHandler(function(res){
-        busy=false;st=res.state;say(res.message,'ok');if(after)after();render();
-      }).withFailureHandler(function(e){busy=false;if(pinErr(e))return askPin(e.message);say(e.message,'err');render()});
-      g[fnName].apply(g,args.concat([payload]));
+    busy=true;hideLocHelp();render();say('Getting location…');
+    getGps(function(err,lat,lng,code){
+      if(err){busy=false;pending={fnName:fnName,args:args,payload:payload,after:after};say(err,'err');showLocHelp(code);render();return}
+      send(fnName,args,payload,after,lat,lng,false);
     });
   }
+  function send(fnName,args,payload,after,lat,lng,noLoc){
+    busy=true;render();
+    payload.employee=$('emp').value;payload.lat=lat;payload.lng=lng;payload.pin=pinOf($('emp').value);
+    if(noLoc)payload.noLoc=true; else delete payload.noLoc;
+    say('Saving…');
+    var g=google.script.run.withSuccessHandler(function(res){
+      busy=false;pending=null;st=res.state;say(res.message,'ok');if(after)after();render();
+    }).withFailureHandler(function(e){busy=false;if(pinErr(e))return askPin(e.message);say(e.message,'err');render()});
+    g[fnName].apply(g,args.concat([payload]));
+  }
+
+  // ---- location helper: phone-specific steps, retry, or continue without location (marked for review) ----
+  var PHONE_STEPS={
+    'Android':'1. Swipe down from the top and turn Location On.\n2. Settings → Apps → Chrome → Permissions → Location → Allow only while using the app.\n3. In Chrome: ⋮ → Settings → Site settings → Location. If zihad-c.github.io is under Blocked, tap it → Allow.\n4. Come back here and tap "I fixed it, try again".',
+    'Redmi / Xiaomi / POCO':'1. Swipe down from the top and turn Location On.\n2. Settings → Location → turn On "Use location" and Google Location Accuracy.\n3. Settings → Apps → Manage apps → Chrome → App permissions → Location → Allow only while using the app, and turn on Use precise location.\n4. Same Chrome screen → Other permissions: nothing about location set to Deny.\n5. In Chrome: ⋮ → Settings → Site settings → Location. If zihad-c.github.io is under Blocked, tap it → Allow.\n6. Come back here and tap "I fixed it, try again".',
+    'Samsung':'1. Swipe down from the top and turn Location On.\n2. Settings → Apps → Chrome (or Samsung Internet) → Permissions → Location → Allow only while using the app.\n3. In Chrome: ⋮ → Settings → Site settings → Location. If zihad-c.github.io is under Blocked, tap it → Allow.\n4. Come back here and tap "I fixed it, try again".',
+    'iPhone':'1. Settings → Privacy & Security → Location Services → turn it On.\n2. In the same list tap Chrome (or Safari Websites) → While Using the App, and turn on Precise Location.\n3. Safari only: tap aA in the address bar → Website Settings → Location → Allow.\n4. Come back here and tap "I fixed it, try again".'
+  };
+  function guessPhone(){
+    var ua=navigator.userAgent||'';
+    if(/iPhone|iPad|iPod/i.test(ua))return 'iPhone';
+    if(/Redmi|Xiaomi|\bMI\s|POCO|MIUI|HyperOS/i.test(ua))return 'Redmi / Xiaomi / POCO';
+    if(/Samsung|SM-[A-Z]/i.test(ua))return 'Samsung';
+    return 'Android';
+  }
+  function pickPhone(name){
+    $('lhText').textContent=PHONE_STEPS[name];
+    document.querySelectorAll('#lhPhones .chip').forEach(function(c){c.classList.toggle('on',c.textContent===name)});
+  }
+  Object.keys(PHONE_STEPS).forEach(function(n){
+    var b=document.createElement('button');b.type='button';b.className='chip';b.textContent=n;
+    b.onclick=function(){pickPhone(n)};$('lhPhones').appendChild(b);
+  });
+  function showLocHelp(code){
+    if(!pending)return;
+    $('lhSkip').textContent=pending.fnName==='officeAction'?(pending.args[0]==='in'?'Check in without location':'Check out without location'):'Continue without location';
+    $('lhSteps').hidden=true;$('locHelp').hidden=false;
+  }
+  function hideLocHelp(){$('locHelp').hidden=true;$('lhSteps').hidden=true}
+  $('lhFix').onclick=function(){$('lhSteps').hidden=false;pickPhone(guessPhone());$('lhSteps').scrollIntoView({block:'nearest',behavior:'smooth'})};
+  $('lhRetry').onclick=function(){if(!pending||busy)return;var p=pending;run(p.fnName,p.args,p.payload,p.after)};
+  $('lhSkip').onclick=function(){
+    if(!pending||busy)return;
+    if(!window.confirm('Save without your location? It will be marked "NO LOCATION – review" for the admin to check.'))return;
+    var p=pending;hideLocHelp();send(p.fnName,p.args,p.payload,p.after,'','',true);
+  };
 
   // ---- office buttons ----
   $('btnIn').onclick=function(){run('officeAction',['in'],{})};
