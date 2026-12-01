@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Attendance Tracker - VPC Banani</title>
+<meta name="theme-color" content="#0e4553">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<style>
+  :root{--bg:#e6eef0;--band:#0e4553;--ink:#10323c;--muted:#587480;--line:#cddde1;--field:#f5f9fa;
+        --accent:#0f7c8c;--warm:#d9701f;--ok:#1d8f5f;--bad:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Figtree',system-ui,-apple-system,"Segoe UI",sans-serif}
+
+  /* header band holds the title and the employee picker */
+  .top{background:var(--band);color:#fff;padding:18px 16px 44px}
+  .top .in{max-width:580px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .mark{flex:none;width:44px;height:44px;padding:9px;border-radius:12px;background:rgba(255,255,255,.14)}
+  /* heading stays on one line: the font shrinks with the screen width (22px on wide screens) */
+  h1{font-size:clamp(15px,4.6vw,22px);line-height:1.15;margin:0;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+  .brand>div{min-width:0}
+  .mark{cursor:pointer}
+  .brand p.appinfo{margin-top:4px;font-size:12px;color:#9cc7cf}
+  @media (max-width:400px){.brand{gap:10px}.mark{width:36px;height:36px;padding:7px;border-radius:10px}}
+  .brand p{margin:3px 0 0;font-size:14px;color:#b9d8de}
+  .quote{margin:0 0 14px;padding:8px 12px;border-left:3px solid #7fc3a4;background:rgba(255,255,255,.08);border-radius:6px;font-size:14px;font-style:italic;color:#e3f1f3}
+  .top label{color:#b9d8de;margin:0 0 5px}
+  .top select{background:#fff;border-color:#fff;font-weight:600}
+
+  .wrap{max-width:580px;margin:-26px auto 0;padding:0 16px 48px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 16px;margin-top:14px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media (max-width:480px){.row{grid-template-columns:1fr;gap:0}}
+
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 5px}
+  input,select,textarea{width:100%;min-height:48px;padding:12px 14px;border:1.5px solid var(--line);border-radius:9px;font:inherit;
+    background:var(--field);color:var(--ink);transition:border-color .15s,box-shadow .15s,background .15s}
+  textarea{resize:vertical;min-height:88px}
+  ::placeholder{color:#94a9b1}
+  input:disabled{background:#edf2f4;color:var(--muted)}
+  input:focus,select:focus,textarea:focus{outline:none;background:#fff;border-color:var(--accent);box-shadow:0 0 0 4px rgba(15,124,140,.18)}
+  .filled{border-color:#7fc3a4;box-shadow:inset 4px 0 0 var(--ok)}
+  .bad{border-color:var(--bad)!important;box-shadow:0 0 0 4px rgba(192,57,43,.16)!important;border-radius:9px}
+  .req{color:var(--bad)}
+  button:focus-visible{outline:3px solid rgba(15,124,140,.45);outline-offset:2px}
+  button,select{cursor:pointer}
+  button:disabled{cursor:not-allowed}
+
+  .phone{display:flex;border:1.5px solid var(--line);border-radius:9px;background:var(--field);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+  .phone:focus-within{border-color:var(--accent);background:#fff;box-shadow:0 0 0 4px rgba(15,124,140,.18)}
+  .phone span{display:grid;place-items:center;padding:0 12px;background:#e1edf0;color:var(--band);font-weight:700;border-right:1.5px solid var(--line)}
+  .phone input{border:0;border-radius:0;background:transparent;box-shadow:none;min-width:0}
+  .phone input:focus,.phone input:disabled{background:transparent;box-shadow:none}
+
+  /* tabs overlap the header band */
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#fff;border:1px solid var(--line);padding:4px;border-radius:12px}
+  .tabs button{padding:11px 4px;border:0;border-radius:9px;background:none;font:inherit;font-weight:700;font-size:14px;color:var(--muted)}
+  .tabs button.on{background:var(--band);color:#fff}
+
+  .status{padding:12px 14px;border-radius:9px;background:#e9f4f6;border-left:5px solid var(--accent);font-weight:500;font-size:15px}
+  #msg{margin-top:12px;font-size:14px;color:var(--muted)}
+  #msg:empty{display:none}
+  #msg.ok,#msg.err{padding:11px 14px;border-radius:9px;font-weight:600}
+  #msg.ok{background:#e4f5ec;color:#16694a}
+  #msg.err{background:#fdeceb;color:#a12a21}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:9px 16px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-weight:600;font-size:14.5px;color:var(--ink);transition:background .15s,border-color .15s}
+  .chip:hover{border-color:var(--accent)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .chip.add{border-style:dashed;color:var(--accent);background:var(--field)}
+
+  /* office buttons */
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .actions button{min-height:56px;border:0;border-radius:10px;color:#fff;font:inherit;font-weight:800;font-size:17px}
+  #btnIn{background:var(--accent)} #btnOut{background:var(--warm)}
+  button:disabled{opacity:.4}
+
+  /* home rehab trail: the four steps as a vertical timeline, fields sit under the step they gate */
+  .trail{list-style:none;margin:18px 0 0;padding:0;counter-reset:step}
+  .stop{position:relative;padding:0 0 26px 54px;counter-increment:step}
+  .stop:last-child{padding-bottom:0}
+  .stop::before{content:counter(step);position:absolute;left:0;top:0;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+    font-weight:800;background:#e3ecee;color:var(--muted);border:2px solid #cddde1}
+  .stop::after{content:"";position:absolute;left:18px;top:44px;bottom:6px;width:2px;background:#cddde1}
+  .stop:last-child::after{display:none}
+  .stop.now::before{background:var(--band);color:#fff;border-color:var(--band);box-shadow:0 0 0 5px rgba(14,69,83,.16)}
+  .stop.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+  .stop.done::after{background:var(--ok)}
+  .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-height:38px;padding-top:7px}
+  .sh b{font-size:17px}
+  .sh small{color:var(--ok);font-weight:700;font-size:14px;white-space:nowrap}
+  .stop p.help{margin:0 0 4px;color:var(--muted);font-size:14px}
+  .fields{transition:opacity .2s}
+  .stop.later .fields{opacity:.55}
+  .stop.later .fields:focus-within{opacity:1}
+  .stop label:first-child{margin-top:4px}
+  .stop button.go{display:block;width:100%;min-height:54px;margin-top:14px;border:0;border-radius:10px;font:inherit;font-weight:800;font-size:16.5px;color:#fff;background:#aebfc5}
+  #s1,#s3{--c:var(--warm)} #s2,#s4{--c:var(--accent)}
+  .stop.now button.go{background:var(--c);animation:ring 2.2s ease-out infinite}
+  .stop.done button.go{background:#fff;color:var(--ok);border:2px solid #b8e0cf;opacity:1}
+  @keyframes ring{0%{box-shadow:0 0 0 0 rgba(15,124,140,.45)}70%,100%{box-shadow:0 0 0 12px rgba(15,124,140,0)}}
+  @media (prefers-reduced-motion:reduce){.stop.now button.go{animation:none}}
+
+  .recent{margin-top:20px;font-size:14px}
+  .recent h3{font-size:14px;margin:0 0 4px;color:var(--muted);font-weight:700}
+  .item{background:var(--field);border-left:4px solid var(--accent);border-radius:8px;padding:10px 12px;margin-top:8px;white-space:pre-line}
+  .meta{color:var(--muted)}
+  .nw{white-space:nowrap}
+  .badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px;background:#d3edf1;color:#0a5f6c}
+  .badge.open{background:#fde6cd;color:#a8540f}
+  .plain{margin-top:12px;padding:11px 16px;border:1.5px solid var(--line);background:#fff;color:var(--accent);border-radius:9px;font:inherit;font-weight:700}
+  .logTitle{font-size:18px;margin:0 0 2px}
+  .more{margin-top:12px}
+  .more summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:14px;padding:6px 0;list-style:none}
+  .more summary::-webkit-details-marker{display:none}
+  .more summary::before{content:"+ "}
+  .more[open] summary::before{content:"− "}
+  a{color:var(--accent)}
+  .pinin{display:flex;gap:8px}
+  .pinin input{flex:1;letter-spacing:.3em;font-weight:700}
+  .pinin button{min-width:72px;border:0;border-radius:9px;background:#fff;color:var(--band);font:inherit;font-weight:800}
+  .forget{display:inline-block;margin-top:8px;font-size:13px;color:#b9d8de}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="in">
+    <div class="brand">
+      <svg class="mark" id="logo" role="button" tabindex="0" aria-label="Show app version" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l2.5-7 5 14 2.5-7h5"/></svg>
+      <div><h1>Attendance Tracker - VPC Banani</h1><p id="heroSub">Select your name to begin</p><p id="appInfo" class="appinfo" hidden></p></div>
+    </div>
+    <p class="quote" id="quote" hidden></p>
+    <div id="empBox">
+      <label for="emp">Employee</label>
+      <select id="emp"><option value="">Select your name</option></select>
+      <div id="pinBox" hidden>
+        <label for="pin">Your PIN</label>
+        <div class="pinin"><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 digits"><button type="button" id="pinGo">OK</button></div>
+      </div>
+      <a href="#" id="forgetPin" class="forget" hidden>Not you? Forget PIN on this phone</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button type="button" id="tabOffice" class="on">Office</button>
+    <button type="button" id="tabRehab">Home Rehab</button>
+    <button type="button" id="tabLog">Team Log</button>
+  </div>
+  <div id="msg" role="status"></div>
+
+  <!-- OFFICE -->
+  <section class="card" id="pOffice">
+    <div class="status" id="offStatus">Select your name to begin.</div>
+    <div class="actions">
+      <button type="button" id="btnIn">Check In</button>
+      <button type="button" id="btnOut">Check Out</button>
+    </div>
+    <div class="recent" id="offList"></div>
+  </section>
+
+  <!-- HOME REHAB -->
+  <section class="card" id="pRehab" hidden>
+    <div class="status" id="tripStatus"></div>
+
+    <ol class="trail">
+      <li class="stop" id="stop1">
+        <div class="sh"><b>Leave the office</b><small id="t1"></small></div>
+        <div class="fields">
+          <div class="row">
+            <div><label for="patientId">Patient ID <span class="req">*</span></label><input id="patientId" autocomplete="off" maxlength="30" placeholder="e.g. NF-00001"></div>
+            <div><label for="location">Location <span class="req">*</span></label><input id="location" autocomplete="off" maxlength="120"></div>
+          </div>
+          <details class="more" id="moreBox">
+            <summary>Add name &amp; contact (optional)</summary>
+            <label for="patient">Patient name</label>
+            <input id="patient" autocomplete="off" maxlength="100">
+            <label for="contact">Contact no</label>
+            <div class="phone"><span>+880</span><input id="contact" inputmode="numeric" placeholder="1XXXXXXXXX" autocomplete="off"></div>
+          </details>
+        </div>
+        <button type="button" class="go" id="s1">Exit office</button>
+      </li>
+
+      <li class="stop" id="stop2">
+        <div class="sh"><b>Arrive at the patient's home</b><small id="t2"></small></div>
+        <p class="help">Tap when you reach the patient's home.</p>
+        <button type="button" class="go" id="s2">Arrive at patient's home</button>
+      </li>
+
+      <li class="stop" id="stop3">
+        <div class="sh"><b>Leave the patient's home</b><small id="t3"></small></div>
+        <div class="fields">
+          <label>Treatment / equipment used <span class="req">*</span></label>
+          <div class="chips" id="chips"></div>
+          <input id="otherNote" placeholder="Type the other treatment or equipment" style="margin-top:8px" maxlength="60" hidden>
+          <details class="more" id="notesBox">
+            <summary>Add notes (optional)</summary>
+            <div class="chips" id="quick" style="margin:8px 0"></div>
+            <textarea id="notes" maxlength="500" placeholder="e.g. payment received, patient will not continue, discharged today"></textarea>
+          </details>
+        </div>
+        <button type="button" class="go" id="s3">Leave patient's home</button>
+      </li>
+
+      <li class="stop" id="stop4">
+        <div class="sh"><b>Back at the office</b><small id="t4"></small></div>
+        <div class="fields">
+          <label for="taBill">TA bill (৳) (optional)</label>
+          <input type="number" id="taBill" inputmode="numeric" min="0" step="1" placeholder="Leave empty if none">
+        </div>
+        <button type="button" class="go" id="s4">Back at office</button>
+      </li>
+    </ol>
+    <div class="recent" id="tripList"></div>
+  </section>
+
+  <!-- TEAM LOG -->
+  <section class="card" id="pLog" hidden>
+    <h2 class="logTitle">Home Rehab Team Log</h2>
+    <div class="row">
+      <div><label for="logDate">Date</label><input type="date" id="logDate"></div>
+      <div><label for="logDoc">Doctor</label><select id="logDoc"><option value="">All doctors</option></select></div>
+    </div>
+    <button type="button" class="plain" id="logRefresh">Refresh</button>
+    <div class="status" id="logNow" style="margin-top:12px" hidden></div>
+    <div class="recent" id="logList"></div>
+  </section>
+</div>
+
+<script>
+  // ---- connection to the Google Apps Script backend (replaces google.script.run so the page works
+  //      outside Google, with no sign-in, on phones that have several Google accounts) ----
+  var API_URL='https://script.google.com/macros/s/AKfycbyDNHpNnDXo0XkerW3l14OIt7xmc9D7OeAVucOnIfD_qllfk6lc5QzfbeNflXtP37Wv/exec';
+  var google={script:{}};
+  Object.defineProperty(google.script,'run',{get:function(){
+    var ok=function(){}, fail=function(){};
+    var r={withSuccessHandler:function(f){ok=f;return r},withFailureHandler:function(f){fail=f;return r}};
+    ['getConfig','getEmployeeState','getTeamLog','officeAction','tripAction'].forEach(function(fn){
+      r[fn]=function(){
+        var args=[].slice.call(arguments);
+        fetch(API_URL,{method:'POST',body:JSON.stringify({fn:fn,args:args}),credentials:'omit',redirect:'follow'})
+          .then(function(x){return x.json()})
+          .then(function(j){if(j&&j.ok)ok(j.result);else fail(new Error((j&&j.error)||'Something went wrong. Try again.'))})
+          .catch(function(){fail(new Error('No connection. Check your internet and try again.'))});
+      };
+    });
+    return r;
+  }});
+
+  var TREATMENTS=['TENS','UST','Acu','rTMS','Manual','Neuro Rehab','Consultancy'];
+  var cfg={employees:[],requireLocation:true,maxTa:2000};   // replaced by the server's settings on load
+  var st=null, tab='office', busy=false, selected={};
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function say(t,cls){$('msg').className=cls||'';$('msg').textContent=t}
+  function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function load(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  // ---- personal PIN: remembered on this phone per employee after the first correct entry ----
+  function pinOf(e){return load('pin:'+e)||''}
+  function pinErr(e){return !!(e&&/\bPIN/.test(String(e.message)))}
+  function askPin(msg){
+    var e=$('emp').value;
+    store('pin:'+e,''); st=null; busy=false;
+    $('pin').value=''; $('pinBox').hidden=!e; $('forgetPin').hidden=true;
+    say(msg||'','err'); render();
+    if(e)$('pin').focus();
+  }
+
+  // ---- quote of the day ----
+  var QUOTES=[
+    'Small steps every day add up to big recoveries.',
+    'Every patient you help today walks a little lighter tomorrow.',
+    'Consistency is the quiet secret behind every great therapist.',
+    'Your care today becomes someone\'s strength tomorrow.',
+    'Healing starts with showing up. Thank you for being here.',
+    'Patience is part of the treatment.',
+    'A kind word can be as powerful as any therapy.',
+    'Progress, not perfection, moves patients forward.',
+    'Being on time is a way of respecting everyone you serve.',
+    'Every movement you restore gives someone back a piece of their life.',
+    'Great care is built one careful session at a time.',
+    'Listen closely; patients often tell you what they need.',
+    'Your hands help people move; your kindness helps them heal.',
+    'Do the basics brilliantly, every single day.',
+    'Today is a fresh chance to make a difference.',
+    'Strong teams make strong recoveries.',
+    'Celebrate small wins, yours and your patients\'.',
+    'Discipline today, confidence tomorrow.',
+    'The best therapy plan is the one followed with heart.',
+    'When you give your best, patients feel it.',
+    'Rest well, work well, care well.',
+    'Every home visit is a chance to bring hope through the door.',
+    'Learning something new each day keeps your care at its best.',
+    'Sincerity shows in the little things done on time.',
+    'Be the reason someone moves with less pain today.',
+    'Effort you can\'t see today shows up in results tomorrow.',
+    'A calm mind gives the most careful care.',
+    'Teamwork turns hard days into good days.',
+    'Your dedication is noticed. Keep going.',
+    'Make today count, one patient at a time.'
+  ];
+  function dhakaDay(){try{return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dhaka'}).format(new Date())}catch(e){return new Date().toISOString().slice(0,10)}}
+  // same quote all day for a person, a different one each day
+  function quoteFor(e){
+    var key=dhakaDay()+'|'+e, n=0;
+    for(var i=0;i<key.length;i++)n=(n*31+key.charCodeAt(i))>>>0;
+    return QUOTES[n%QUOTES.length];
+  }
+
+  // ---- tap the logo to show the app version and last update ----
+  function toggleInfo(){
+    var p=$('appInfo');
+    p.textContent='Version '+(cfg.version||'?')+' · Updated '+(cfg.updated||'?');
+    p.hidden=!p.hidden;
+  }
+  $('logo').onclick=toggleInfo;
+  $('logo').onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleInfo()}};
+
+  // ---- tabs ----
+  function setTab(t){
+    tab=t; store('tab',t);
+    $('pOffice').hidden=t!=='office'; $('pRehab').hidden=t!=='rehab'; $('pLog').hidden=t!=='log';
+    $('empBox').hidden=t==='log';
+    $('tabOffice').classList.toggle('on',t==='office'); $('tabRehab').classList.toggle('on',t==='rehab'); $('tabLog').classList.toggle('on',t==='log');
+    say(''); render();
+    if(t==='log')loadLog();
+  }
+  $('tabOffice').onclick=function(){setTab('office')};
+  $('tabRehab').onclick=function(){setTab('rehab')};
+  $('tabLog').onclick=function(){setTab('log')};
+
+  // ---- employee ----
+  $('emp').onchange=function(){
+    store('emp',this.value);
+    // a new person starts with an empty trip form, not the previous person's patient
+    ['patientId','patient','contact','location','taBill','otherNote','notes'].forEach(function(id){$(id).value=''});
+    selected={};document.querySelectorAll('#chips .chip').forEach(function(c){c.classList.remove('on')});
+    $('otherNote').hidden=true;$('notesBox').open=false;
+    refresh();
+  };
+  function refresh(){
+    var e=$('emp').value;
+    st=null;   // never show the previous person's state, even if loading fails
+    $('pinBox').hidden=true; $('forgetPin').hidden=true;
+    if(!e){render();return}
+    var p=pinOf(e);
+    if(!p){$('pinBox').hidden=false;$('pin').value='';render();say('Enter your 4-digit PIN.');return}
+    busy=true; render(); say('Loading…');
+    google.script.run.withSuccessHandler(function(s){busy=false;st=s;$('forgetPin').hidden=false;say('');render()})
+      .withFailureHandler(function(err){busy=false;if(pinErr(err))return askPin(err.message);say(err.message,'err');render()}).getEmployeeState(e,p);
+  }
+  $('pinGo').onclick=function(){
+    var p=$('pin').value.trim();
+    if(!/^\d{4}$/.test(p))return need($('pin'),$('pin'),'PIN must be 4 digits.');
+    store('pin:'+$('emp').value,p); refresh();
+  };
+  $('pin').addEventListener('keydown',function(ev){if(ev.key==='Enter')$('pinGo').click()});
+  $('forgetPin').onclick=function(ev){ev.preventDefault();store('pin:'+$('emp').value,'');refresh()};
+
+  // ---- contact box ----
+  $('contact').addEventListener('input',function(){
+    var d=this.value.replace(/\D/g,'');
+    if(d.length>10){if(d.indexOf('880')===0)d=d.slice(3);if(d.charAt(0)==='0')d=d.slice(1)}
+    this.value=d.slice(0,10);
+  });
+  function toLocal(c){
+    var d=String(c||'').replace(/\D/g,'');
+    if(d.indexOf('880')===0)d=d.slice(3);
+    if(d.length===11&&d.charAt(0)==='0')d=d.slice(1);
+    return /^\d{10}$/.test(d)?d:'';
+  }
+
+  // ---- treatment chips ----
+  TREATMENTS.forEach(function(t){
+    var b=document.createElement('button');
+    b.type='button';b.className='chip';b.textContent=t;
+    b.onclick=function(){selected[t]=!selected[t];b.classList.toggle('on',!!selected[t]);$('chips').classList.remove('bad')};
+    $('chips').appendChild(b);
+  });
+  // "Other" chip shows a text box only when it is needed
+  var otherChip=document.createElement('button');
+  otherChip.type='button';otherChip.className='chip';otherChip.textContent='Other';
+  otherChip.onclick=function(){
+    var show=$('otherNote').hidden;
+    $('otherNote').hidden=!show; otherChip.classList.toggle('on',show); $('chips').classList.remove('bad');
+    if(show)$('otherNote').focus(); else $('otherNote').value='';
+  };
+  $('chips').appendChild(otherChip);
+
+  // ---- quick note phrases (tap to add to Notes) ----
+  ['Received payment: ৳','Will not continue after today','Her/His package ends today','Discharged today'].forEach(function(t){
+    var b=document.createElement('button');
+    b.type='button';b.className='chip add';b.textContent='+ '+t.replace(': ৳','');
+    b.onclick=function(){
+      var n=$('notes'),v=n.value.trim();
+      n.value=(v?v+'\n':'')+t; n.focus(); n.setSelectionRange(n.value.length,n.value.length);
+    };
+    $('quick').appendChild(b);
+  });
+
+  // ---- location ----
+  function getGps(cb){
+    if(!navigator.geolocation){cb(cfg.requireLocation?'This device cannot share its location.':null,'','');return}
+    navigator.geolocation.getCurrentPosition(
+      function(p){cb(null,p.coords.latitude,p.coords.longitude)},
+      function(){cb(cfg.requireLocation?'Could not get your location. Allow location access and try again.':null,'','')},
+      {timeout:10000,enableHighAccuracy:true,maximumAge:0});
+  }
+
+  // ---- run one action: GPS, then server call ----
+  function run(fnName,args,payload,after){
+    busy=true;render();say('Getting location…');
+    getGps(function(err,lat,lng){
+      if(err){busy=false;say(err,'err');render();return}
+      payload.employee=$('emp').value;payload.lat=lat;payload.lng=lng;payload.pin=pinOf($('emp').value);
+      say('Saving…');
+      var g=google.script.run.withSuccessHandler(function(res){
+        busy=false;st=res.state;say(res.message,'ok');if(after)after();render();
+      }).withFailureHandler(function(e){busy=false;if(pinErr(e))return askPin(e.message);say(e.message,'err');render()});
+      g[fnName].apply(g,args.concat([payload]));
+    });
+  }
+
+  // ---- office buttons ----
+  $('btnIn').onclick=function(){run('officeAction',['in'],{})};
+  $('btnOut').onclick=function(){run('officeAction',['out'],{})};
+
+  // ---- home-rehab step buttons ----
+  function patientPayload(){
+    return {patientId:$('patientId').value.trim(),patient:$('patient').value.trim(),contact:$('contact').value,location:$('location').value.trim()};
+  }
+  // mark a field red, move focus to it, and show why the step is blocked
+  function need(box,focusEl,msg){
+    box.classList.add('bad');
+    if(focusEl)focusEl.focus(); else box.scrollIntoView({block:'center',behavior:'smooth'});
+    say(msg,'err');
+  }
+  document.addEventListener('input',function(e){
+    var el=e.target; if(el.classList)el.classList.remove('bad');
+    if(el.parentNode&&el.parentNode.classList)el.parentNode.classList.remove('bad');
+  });
+  function treatments(){
+    var tr=TREATMENTS.filter(function(x){return selected[x]});
+    if($('otherNote').value.trim())tr.push($('otherNote').value.trim());
+    return tr;
+  }
+
+  // Step 1: patient ID and location are required; name and contact are optional
+  $('s1').onclick=function(){
+    var p=patientPayload();
+    if(!p.patientId)return need($('patientId'),$('patientId'),'Enter the patient ID.');
+    if(!p.location)return need($('location'),$('location'),'Enter the patient\'s location.');
+    if(p.contact&&!/^\d{10}$/.test(p.contact)){$('moreBox').open=true;return need($('contact').parentNode,$('contact'),'Contact no must be exactly 10 digits after +880, like 1837951590, or left empty. You entered '+p.contact.length+'.')}
+    run('tripAction',[1],p);
+  };
+  // Step 2: no extra fields (patient details were saved at step 1)
+  $('s2').onclick=function(){run('tripAction',[2],{})};
+  // Step 3: at least one treatment / equipment is required
+  $('s3').onclick=function(){
+    if(!$('otherNote').hidden&&!$('otherNote').value.trim())return need($('otherNote'),$('otherNote'),'Type the other treatment or equipment, or tap Other again to remove it.');
+    var tr=treatments();
+    if(!tr.length)return need($('chips'),null,'Select at least one treatment or equipment before leaving the patient\'s home.');
+    run('tripAction',[3],{treatment:tr.join(', '),notes:$('notes').value.trim()},function(){
+      selected={};document.querySelectorAll('.chip').forEach(function(c){c.classList.remove('on')});
+      $('otherNote').value='';$('otherNote').hidden=true;$('notes').value='';$('notesBox').open=false;
+    });
+  };
+  // Step 4: TA bill is optional (empty saves 0)
+  $('s4').onclick=function(){
+    var t=$('taBill').value.trim();
+    if(t!==''&&(!/^\d+$/.test(t)||+t>cfg.maxTa))return need($('taBill'),$('taBill'),'TA bill must be a whole number from 0 to '+cfg.maxTa+'.');
+    run('tripAction',[4],{taBill:t},function(){$('moreBox').open=false;$('patientId').value='';$('patient').value='';$('contact').value='';$('location').value='';$('taBill').value=''});
+  };
+
+  // ---- drawing the screen ----
+  function render(){render0();paint()}
+  function render0(){
+    var e=$('emp').value, o=st?st.office:{status:'none'}, t=st?st.trip:{status:'none'}, s=t.status;
+    $('emp').disabled=busy;   // no switching person while a save or load is running
+
+    $('offStatus').textContent=!e?'Select your name to begin.':(o.status==='in'?'Checked in at '+o.since:'Not checked in');
+    $('btnIn').disabled=busy||!e||!st||o.status==='in';
+    $('btnOut').disabled=busy||!e||!st||o.status!=='in';
+
+    var next=!e||!st?0:s==='none'?1:s==='Left Office'?2:s==='At Patient Home'?3:4;
+    for(var i=1;i<=4;i++){
+      $('s'+i).disabled=busy||next!==i;
+      var li=$('stop'+i);
+      li.classList.toggle('done',next>0&&i<next);
+      li.classList.toggle('now',i===next);
+      li.classList.toggle('later',next===0||i>next);
+    }
+    $('t1').textContent=t.exit?'at '+t.exit:'';$('t2').textContent=t.arrived?'at '+t.arrived:'';
+    $('t3').textContent=t.left?'at '+t.left:'';$('t4').textContent='';
+
+    var open=s!=='none';
+    ['patientId','patient','contact','location'].forEach(function(id){$(id).disabled=open||busy});
+    if(open){$('patientId').value=t.patientId||'';$('patient').value=t.patient||'';$('contact').value=toLocal(t.contact);$('location').value=t.location;
+      if(t.patient||t.contact)$('moreBox').open=true}
+    $('tripStatus').textContent=!e?'Select your name to begin.':
+      !open?'No trip in progress. Enter the patient details, then tap "Exit office".':
+      'Trip with '+label(t)+'. Next: '+({'Left Office':'Arrive at patient\'s home','At Patient Home':'Leave patient\'s home','Left Patient Home':'Back at office'})[s]+(({'At Patient Home':'. Select treatment / equipment first.'})[s]||'.');
+
+
+    var R=st?st.recent:{office:[],trips:[]};
+    $('offList').innerHTML=R.office.length?'<h3>Recent check-ins</h3>'+R.office.map(function(r){
+      var inside=r.status==='Checked In';
+      return '<div class="item"><b>'+esc(r.doctor)+'</b>'+(inside?'<span class="badge open">In office</span>':'')+
+        ' <span class="meta"><span class="nw">'+esc(r.date)+'</span> · <span class="nw">In '+esc(r.inAt)+'</span> · <span class="nw">Out '+esc(r.outAt||'—')+'</span>'+
+        (r.hours!==''?' · <span class="nw">'+esc(r.hours)+' h</span>':'')+(r.status==='No check-out'?' · no check-out':'')+'</span></div>';
+    }).join(''):'';
+    $('tripList').innerHTML=R.trips.length?'<h3>Recent trips</h3>'+R.trips.map(function(r){
+      var o=OPEN.indexOf(r.status)>=0;
+      return '<div class="item"><b>'+esc(label(r))+'</b><span class="badge'+(o?' open':'')+'">'+esc(r.status)+'</span><br>'+
+        '<span class="meta">'+esc(r.date)+' · Exit '+esc(r.exit||'—')+' · Session '+esc(r.arrived||'—')+(r.left?'–'+esc(r.left):'')+
+        ' · Back '+esc(r.back||'—')+(r.total!==''?' · '+esc(r.total)+' min':'')+'</span>'+
+        (r.treatment?'<br>'+esc(r.treatment):'')+(r.ta!==''?' · ৳'+esc(r.ta):'')+(r.notes?'<br><span class="meta">Note: '+esc(r.notes)+'</span>':'')+
+        '</div>';
+    }).join(''):'';
+  }
+  var OPEN=['Left Office','At Patient Home','Left Patient Home'];
+  // how a patient is shown: "Name (ID)", or "ID 123" when no name was given
+  function label(r){return r.patient?(r.patientId?r.patient+' ('+r.patientId+')':r.patient):(r.patientId?'ID '+r.patientId:'—')}
+
+  // ---- team log (everyone's home-rehab visits for one day) ----
+  var logRows=[], logToday=true;
+  function loadLog(){
+    var who=$('emp').value, p=who?pinOf(who):'';
+    $('logNow').hidden=true;
+    if(!p){$('logList').textContent='Select your name and enter your PIN on the Office tab to see the team log.';return}
+    $('logList').textContent='Loading…';
+    google.script.run.withSuccessHandler(function(res){
+      $('logDate').value=res.date; logRows=res.rows; logToday=res.today; renderLog();
+    }).withFailureHandler(function(e){$('logList').textContent=(pinErr(e)?'':'Could not load the log: ')+e.message}).getTeamLog($('logDate').value,who,p);
+  }
+  function renderLog(){
+    var doc=$('logDoc').value;
+    var rows=logRows.filter(function(r){return !doc||r.doctor===doc});
+    var live=rows.filter(function(r){return OPEN.indexOf(r.status)>=0});
+    if(logToday&&live.length){
+      $('logNow').hidden=false;
+      $('logNow').innerHTML='<b>On a trip now ('+live.length+')</b>'+live.map(function(r){
+        var what=r.status==='Left Office'?'on the way to '+esc(label(r))+' (left office '+esc(r.exit)+')':
+          r.status==='At Patient Home'?'with '+esc(label(r))+' since '+esc(r.arrived):
+          'returning to office (left patient\'s home '+esc(r.left)+')';
+        return '<br>'+esc(r.doctor)+': '+what;
+      }).join('');
+    } else $('logNow').hidden=true;
+    $('logList').innerHTML=rows.length?'<h3>'+rows.length+' visit'+(rows.length>1?'s':'')+'</h3>'+rows.map(function(r){
+      var o=OPEN.indexOf(r.status)>=0;
+      return '<div class="item"><b>'+esc(r.doctor)+'</b> → '+esc(label(r))+'<span class="badge'+(o?' open':'')+'">'+esc(r.status)+'</span><br>'+
+        '<span class="meta">'+esc(r.location)+'</span><br>'+
+        '<span class="meta">Exit '+esc(r.exit||'—')+' · Session '+esc(r.arrived||'—')+(r.left?'–'+esc(r.left):'')+
+        (r.atPatient!==''?' ('+esc(r.atPatient)+' min)':'')+' · Back '+esc(r.back||'—')+
+        (r.total!==''?' ('+esc(r.total)+' min total)':'')+'</span>'+
+        (r.treatment?'<br>'+esc(r.treatment):'')+(r.ta!==''?' · ৳'+esc(r.ta):'')+
+        (r.notes?'<br><span class="meta">Note: '+esc(r.notes)+'</span>':'')+'</div>';
+    }).join(''):'No home-rehab visits on this date.';
+  }
+  $('logRefresh').onclick=loadLog;
+  $('logDate').onchange=loadLog;
+  $('logDoc').onchange=renderLog;
+
+  // ---- greeting in the header + green mark on every field that has an answer ----
+  function paint(){
+    var e=$('emp').value;
+    $('heroSub').textContent=tab==='log'?'Team activity for the day':e?'Hello, '+e:'Select your name to begin';
+    $('quote').hidden=!e||tab==='log'; if(e)$('quote').textContent='“'+quoteFor(e)+'”';
+    document.querySelectorAll('input,textarea,select').forEach(function(el){
+      var box=(el.parentNode.classList&&el.parentNode.classList.contains('phone'))?el.parentNode:el;
+      box.classList.toggle('filled',!!el.value);
+    });
+  }
+  ['input','change'].forEach(function(ev){document.addEventListener(ev,paint)});
+
+  // ---- start ----
+  google.script.run.withSuccessHandler(function(c){
+    cfg=c;
+    c.employees.forEach(function(n){var o=document.createElement('option');o.value=n;o.textContent=n;$('emp').appendChild(o);$('logDoc').appendChild(o.cloneNode(true))});
+    var last=load('emp'); if(last&&c.employees.indexOf(last)>=0)$('emp').value=last;
+    var tb=load('tab'); setTab(tb==='rehab'||tb==='log'?tb:'office'); refresh();
+  }).withFailureHandler(function(e){say('Could not load: '+e.message,'err')}).getConfig();
+  render();
+</script>
+</body>
+</html>
