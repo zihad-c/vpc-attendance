@@ -111,6 +111,9 @@
   .badge{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:700;margin-left:6px;background:#d3edf1;color:#0a5f6c}
   .badge.open{background:#fde6cd;color:#a8540f}
   .badge.late{background:#fdeceb;color:#a12a21}
+  .badge.ontime{background:#e4f5ec;color:#16694a}
+  .badge.early{background:#fde6cd;color:#a8540f}
+  .badge.offd{background:#e3ecfb;color:#2a4f9a}
   .monthsum{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--field);border:1px solid var(--line);font-size:14.5px}
   .monthsum .big{font-size:22px;font-weight:800;color:var(--band)}
   .monthsum .big.bad{color:var(--bad)}
@@ -293,7 +296,7 @@
 <li>This page is hosted on GitHub and uses Google Fonts for the text. Like any website, these services can see your internet address and phone/browser type when the page opens. They do not receive your name, PIN, location or visit details.</li></ul>
 <h3>Who can see it</h3><ul>
 <li>The clinic admin and authorised management can see all attendance and visit records.</li>
-<li>Each person sees only their own check-in and check-out records and their own monthly late count. The clinic admin sees everyone's.</li>
+<li>Each person sees only their own check-in and check-out records and their own monthly summary (on time, late, left early, off-day duty). The clinic admin sees everyone's.</li>
 <li>In the Team Log, all staff can see who is on a home visit and when.</li>
 <li>Patient details (name, ID, area, treatment, notes, TA) of a visit are shown only to the doctor who made that visit and to the clinic admin.</li></ul>
 <h3>How long location is kept</h3><ul>
@@ -316,7 +319,7 @@
 <li>এই page টি GitHub-এ host করা এবং লেখার জন্য Google Fonts ব্যবহার করে। যেকোনো website-এর মতো, page খোলার সময় এরা আপনার internet address এবং ফোন/browser-এর ধরন দেখতে পারে। আপনার নাম, PIN, location বা visit-এর তথ্য এরা পায় না।</li></ul>
 <h3>কে দেখতে পারে</h3><ul>
 <li>Clinic admin এবং অনুমোদিত management সব attendance ও visit-এর রেকর্ড দেখতে পারেন।</li>
-<li>প্রত্যেকে শুধু নিজের check-in ও check-out রেকর্ড এবং নিজের মাসিক late সংখ্যা দেখতে পারেন। Clinic admin সবার রেকর্ড দেখতে পারেন।</li>
+<li>প্রত্যেকে শুধু নিজের check-in ও check-out রেকর্ড এবং নিজের মাসিক হিসাব (on time, late, left early, off-day duty) দেখতে পারেন। Clinic admin সবার রেকর্ড দেখতে পারেন।</li>
 <li>Team Log-এ সব staff দেখতে পারেন কে কখন home visit-এ আছেন।</li>
 <li>কোনো visit-এর patient-এর তথ্য (নাম, ID, এলাকা, treatment, notes, TA) শুধু যে doctor visit করেছেন তিনি এবং clinic admin দেখতে পারেন।</li></ul>
 <h3>Location কতদিন রাখা হয়</h3><ul>
@@ -671,28 +674,41 @@
   function officeHtml(R){
     if(!st)return '';
     var h='', M=st.month;
+    function pl(n,w){return n+' '+w+(n===1?'':'s')}
+    function line(b){
+      var parts=[pl(b.days||0,'working day')];
+      if(b.onTime)parts.push(b.onTime+' on time');
+      parts.push((b.late||0)+' late'+(b.lateMins?' ('+b.lateMins+' min)':''));
+      if(b.early)parts.push(b.early+' left early'+(b.earlyMins?' ('+b.earlyMins+' min)':''));
+      if(b.offDuty)parts.push(pl(b.offDuty,'off-day duty'));
+      return parts.join(' · ');
+    }
     if(M){
       if(!M.shiftSet){
-        h+='<div class="monthsum">Your office start time is not set yet, so late arrivals are not counted. Please ask the admin.</div>';
+        h+='<div class="monthsum">Your duty hours are not set yet, so late and on-time are not counted. Please ask the admin.'+
+          (M.cur&&M.cur.offDuty?'<br>Off-day duty this month: <b>'+M.cur.offDuty+'</b>':'')+'</div>';
       }else{
         var c=M.cur, p=M.prev;
-        h+='<div class="monthsum"><span class="big'+(c.late?' bad':'')+'">'+c.late+'</span> late in <b>'+esc(c.label)+'</b>'+
-          (c.lateMins?' ('+c.lateMins+' min in total)':'')+' · '+c.days+' day'+(c.days===1?'':'s')+' checked in'+
-          '<br><span class="meta">'+esc(p.label)+': '+p.late+' late out of '+p.days+' day'+(p.days===1?'':'s')+
-          ' · Your start time '+esc(M.start)+(M.grace?' (+'+M.grace+' min grace)':'')+'</span></div>';
+        h+='<div class="monthsum"><span class="big'+(c.late?' bad':'')+'">'+(c.late||0)+'</span> late in <b>'+esc(c.label)+'</b><br>'+esc(line(c))+
+          (c.offDuty?'<br><b>'+pl(c.offDuty,'off-day duty')+'</b> this month: you can take '+(c.offDuty===1?'this day':'these days')+' off later.':'')+
+          '<br><span class="meta">'+esc(p.label)+': '+esc(line(p))+'</span>'+
+          '<br><span class="meta">Your duty: '+esc(M.start)+(M.end?' – '+esc(M.end):'')+' · grace '+(M.grace||0)+' min'+(M.off?' · Off: '+esc(M.off):'')+'</span></div>';
       }
     }
     if(st.admin&&st.team){
-      h+='<h3 style="margin-top:18px">Late arrivals this month (team)</h3><div class="monthsum" style="margin-top:6px">'+st.team.map(function(t){
-        return '<div class="teamrow"><span>'+esc(t.name)+'</span><span class="meta">'+(t.shiftSet?
-          '<b style="color:'+(t.late?'var(--bad)':'var(--ok)')+'">'+t.late+' late</b> / '+t.days+' day'+(t.days===1?'':'s')+(t.lateMins?' · '+t.lateMins+' min':''):'start time not set')+'</span></div>';
+      h+='<h3 style="margin-top:18px">This month (team)</h3><div class="monthsum" style="margin-top:6px">'+st.team.map(function(t){
+        var bits=t.shiftSet?['<b style="color:'+(t.late?'var(--bad)':'var(--ok)')+'">'+(t.late||0)+' late</b>',pl(t.days||0,'day')]:['duty hours not set'];
+        if(t.early)bits.push(t.early+' left early'); if(t.offDuty)bits.push(t.offDuty+' off-day duty');
+        return '<div class="teamrow"><span>'+esc(t.name)+'</span><span class="meta">'+bits.join(' · ')+'</span></div>';
       }).join('')+'</div>';
     }
     if(R.office.length){
       h+='<h3 style="margin-top:18px">'+(st.admin?'Recent check-ins (team)':'My recent check-ins')+'</h3>'+R.office.map(function(r){
         var inside=r.status==='Checked In';
-        return '<div class="item">'+(st.admin?'<b>'+esc(r.doctor)+'</b>':'<b>'+esc(r.date)+'</b>')+
-          (inside?'<span class="badge open">In office</span>':'')+(r.late>0?'<span class="badge late">Late '+r.late+' min</span>':'')+
+        var tags=(inside?'<span class="badge open">In office</span>':'')+
+          (r.kind==='off'?'<span class="badge offd">Off-day duty</span>':r.kind==='late'?'<span class="badge late">Late '+r.late+' min</span>':r.kind==='ontime'?'<span class="badge ontime">On time</span>':'')+
+          (r.early>0?'<span class="badge early">Left early '+r.early+' min</span>':'');
+        return '<div class="item">'+(st.admin?'<b>'+esc(r.doctor)+'</b>':'<b>'+esc(r.date)+'</b>')+tags+
           ' <span class="meta">'+(st.admin?'<span class="nw">'+esc(r.date)+'</span> · ':'')+'<span class="nw">In '+esc(r.inAt)+'</span> · <span class="nw">Out '+esc(r.outAt||'—')+'</span>'+
           (r.hours!==''?' · <span class="nw">'+esc(r.hours)+' h</span>':'')+(r.status==='No check-out'?' · no check-out':'')+'</span></div>';
       }).join('');
