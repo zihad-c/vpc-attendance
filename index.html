@@ -164,7 +164,7 @@
       <select id="emp"><option value="">Select your name</option></select>
       <div id="pinBox" hidden>
         <label for="pin">Your PIN</label>
-        <div class="pinin"><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="4 digits"><button type="button" id="pinGo">OK</button></div>
+        <div class="pinin"><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="6 digits"><button type="button" id="pinGo">OK</button></div>
       </div>
       <a href="#" id="forgetPin" class="forget" hidden>Not you? Forget PIN on this phone</a>
     </div>
@@ -274,7 +274,7 @@
     <div class="pvhead"><h2 id="pvTitle">Privacy &amp; data use</h2></div>
     <div class="pvlang"><button type="button" class="chip on" id="pvEn">English</button><button type="button" class="chip" id="pvBn">বাংলা</button></div>
     <div id="pvTextEn"><div class="pvkey">🔒 <b>No sign-in needed.</b> You never log in to Google, Microsoft, Gmail, Outlook or any other email account to use this app. It cannot see or access any of your accounts, emails, files or other apps.</div><h3>What this app collects</h3><ul>
-<li>Your name (you select it) and your 4-digit PIN.</li>
+<li>Your name (you select it) and your 6-digit PIN.</li>
 <li>Your phone's location <b>only at the moment you tap a button</b> (Check In, Check Out or a home-visit step). The app never tracks you in the background.</li>
 <li>Visit details you type: patient ID, patient location, patient name and contact (optional), treatment, notes and TA bill.</li>
 <li>The time of each action, taken from the server clock.</li></ul>
@@ -287,13 +287,16 @@
 <li>This page is hosted on GitHub and uses Google Fonts for the text. Like any website, these services can see your internet address and phone/browser type when the page opens. They do not receive your name, PIN, location or visit details.</li></ul>
 <h3>Who can see it</h3><ul>
 <li>The clinic admin and authorised management can see all attendance and visit records.</li>
-<li>All staff can see recent check-in times and the Team Log of home visits (patient name, ID, area, treatment and notes). Patient phone numbers are not shown there.</li></ul>
+<li>All staff can see recent check-in times, and in the Team Log who is on a home visit and when.</li>
+<li>Patient details (name, ID, area, treatment, notes, TA) of a visit are shown only to the doctor who made that visit and to the clinic admin.</li></ul>
+<h3>How long location is kept</h3><ul>
+<li>GPS locations are deleted automatically after 12 months. Attendance times and visit records are kept as the clinic's records.</li></ul>
 <h3>Saved on your phone</h3><ul>
 <li>Only your selected name, your PIN and the last tab you used, so you don't have to type them every day. Tap "Not you? Forget PIN on this phone" to remove your PIN.</li></ul>
 <h3>Questions or corrections</h3>
 <p>Contact Dr. Zihad Chowdhury, Clinical Team Leader. If any of your records is wrong, ask the admin to correct it.</p></div>
     <div id="pvTextBn" hidden><div class="pvkey">🔒 <b>কোনো sign-in লাগে না।</b> এই app ব্যবহার করতে Google, Microsoft, Gmail, Outlook বা অন্য কোনো email account-এ login করতে হয় না। এটি আপনার কোনো account, email, file বা অন্য app দেখতে বা ব্যবহার করতে পারে না।</div><h3>এই app কী তথ্য নেয়</h3><ul>
-<li>আপনার নাম (আপনি নিজে select করেন) এবং আপনার ৪ সংখ্যার PIN।</li>
+<li>আপনার নাম (আপনি নিজে select করেন) এবং আপনার ৬ সংখ্যার PIN।</li>
 <li>আপনার ফোনের location, <b>শুধু যখন আপনি কোনো button চাপেন</b> (Check In, Check Out বা home visit-এর কোনো ধাপ)। App কখনো background-এ আপনাকে track করে না।</li>
 <li>আপনি যা লিখেন: patient ID, patient-এর location, patient-এর নাম ও নম্বর (ঐচ্ছিক), treatment, notes এবং TA bill।</li>
 <li>প্রতিটি কাজের সময়, যা server-এর ঘড়ি থেকে নেওয়া হয়।</li></ul>
@@ -306,7 +309,10 @@
 <li>এই page টি GitHub-এ host করা এবং লেখার জন্য Google Fonts ব্যবহার করে। যেকোনো website-এর মতো, page খোলার সময় এরা আপনার internet address এবং ফোন/browser-এর ধরন দেখতে পারে। আপনার নাম, PIN, location বা visit-এর তথ্য এরা পায় না।</li></ul>
 <h3>কে দেখতে পারে</h3><ul>
 <li>Clinic admin এবং অনুমোদিত management সব attendance ও visit-এর রেকর্ড দেখতে পারেন।</li>
-<li>সব staff সাম্প্রতিক check-in-এর সময় এবং home visit-এর Team Log (patient-এর নাম, ID, এলাকা, treatment ও notes) দেখতে পারেন। Patient-এর ফোন নম্বর সেখানে দেখানো হয় না।</li></ul>
+<li>সব staff সাম্প্রতিক check-in-এর সময় এবং Team Log-এ কে কখন home visit-এ আছেন তা দেখতে পারেন।</li>
+<li>কোনো visit-এর patient-এর তথ্য (নাম, ID, এলাকা, treatment, notes, TA) শুধু যে doctor visit করেছেন তিনি এবং clinic admin দেখতে পারেন।</li></ul>
+<h3>Location কতদিন রাখা হয়</h3><ul>
+<li>GPS location ১২ মাস পর স্বয়ংক্রিয়ভাবে মুছে ফেলা হয়। Attendance-এর সময় ও visit-এর রেকর্ড clinic-এর রেকর্ড হিসেবে রাখা হয়।</li></ul>
 <h3>আপনার ফোনে যা থাকে</h3><ul>
 <li>শুধু আপনার select করা নাম, PIN এবং শেষ যে tab ব্যবহার করেছেন, যাতে প্রতিদিন আবার লিখতে না হয়। PIN মুছতে "Not you? Forget PIN on this phone" চাপুন।</li></ul>
 <h3>প্রশ্ন বা সংশোধন</h3>
@@ -433,14 +439,15 @@
     $('pinBox').hidden=true; $('forgetPin').hidden=true;
     if(!e){render();return}
     var p=pinOf(e);
-    if(!p){$('pinBox').hidden=false;$('pin').value='';render();say('Enter your 4-digit PIN.');return}
+    if(p&&!/^\d{6}$/.test(p)){store('pin:'+e,'');p=''}
+    if(!p){$('pinBox').hidden=false;$('pin').value='';render();say('Enter your 6-digit PIN.');return}
     busy=true; render(); say('Loading…');
     google.script.run.withSuccessHandler(function(s){busy=false;st=s;$('forgetPin').hidden=false;say('');render()})
       .withFailureHandler(function(err){busy=false;if(pinErr(err))return askPin(err.message);say(err.message,'err');render()}).getEmployeeState(e,p);
   }
   $('pinGo').onclick=function(){
     var p=$('pin').value.trim();
-    if(!/^\d{4}$/.test(p))return need($('pin'),$('pin'),'PIN must be 4 digits.');
+    if(!/^\d{6}$/.test(p))return need($('pin'),$('pin'),'PIN must be 6 digits.');
     store('pin:'+$('emp').value,p); refresh();
   };
   $('pin').addEventListener('keydown',function(ev){if(ev.key==='Enter')$('pinGo').click()});
@@ -658,7 +665,7 @@
   }
   var OPEN=['Left Office','At Patient Home','Left Patient Home'];
   // how a patient is shown: "Name (ID)", or "ID 123" when no name was given
-  function label(r){return r.patient?(r.patientId?r.patient+' ('+r.patientId+')':r.patient):(r.patientId?'ID '+r.patientId:'—')}
+  function label(r){return r.patient?(r.patientId?r.patient+' ('+r.patientId+')':r.patient):(r.patientId?'ID '+r.patientId:'a patient')}
 
   // ---- team log (everyone's home-rehab visits for one day) ----
   var logRows=[], logToday=true;
@@ -687,7 +694,7 @@
     $('logList').innerHTML=rows.length?'<h3>'+rows.length+' visit'+(rows.length>1?'s':'')+'</h3>'+rows.map(function(r){
       var o=OPEN.indexOf(r.status)>=0;
       return '<div class="item"><b>'+esc(r.doctor)+'</b> → '+esc(label(r))+'<span class="badge'+(o?' open':'')+'">'+esc(r.status)+'</span><br>'+
-        '<span class="meta">'+esc(r.location)+'</span><br>'+
+        (r.location?'<span class="meta">'+esc(r.location)+'</span><br>':'')+
         '<span class="meta">Exit '+esc(r.exit||'—')+' · Session '+esc(r.arrived||'—')+(r.left?'–'+esc(r.left):'')+
         (r.atPatient!==''?' ('+esc(r.atPatient)+' min)':'')+' · Back '+esc(r.back||'—')+
         (r.total!==''?' ('+esc(r.total)+' min total)':'')+'</span>'+
