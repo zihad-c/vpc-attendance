@@ -129,6 +129,22 @@
   .lhtext{margin-top:10px;font-size:14px;white-space:pre-line;background:var(--field);border-radius:8px;padding:10px 12px}
   .lhnote{margin:10px 0 6px;font-size:13px;color:var(--muted)}
   #lhRetry{width:100%}
+  .pvbar{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:10px;background:#eaf5ef;border:1px solid #bfe0cc;font-size:14px}
+  .pvbar span{flex:1}
+  .pvbar button,.pvlink{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--accent);text-decoration:underline;cursor:pointer}
+  .pvbar .x{text-decoration:none;color:var(--muted);font-size:18px;padding:0 4px}
+  .pvfoot{text-align:center;margin:22px 0 0;font-size:14px;color:var(--muted)}
+  .pvwrap{position:fixed;inset:0;background:rgba(14,40,48,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+  .pvbox{background:#fff;width:100%;max-width:580px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 18px 24px}
+  @media (min-width:600px){.pvwrap{align-items:center}.pvbox{border-radius:16px}}
+  .pvhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .pvhead h2{margin:0;font-size:18px}
+  .pvlang{display:flex;gap:6px;margin:12px 0 4px}
+  .pvbox h3{font-size:15px;margin:16px 0 6px;color:var(--band)}
+  .pvbox ul{margin:0;padding-left:20px;font-size:14.5px}
+  .pvbox li{margin:4px 0}
+  .pvbox p{font-size:14.5px;margin:6px 0}
+  .pvclose{display:block;width:100%;min-height:50px;margin-top:18px;border:0;border-radius:10px;background:var(--band);color:#fff;font:inherit;font-weight:800}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -158,6 +174,7 @@
     <button type="button" id="tabRehab">Home Rehab</button>
     <button type="button" id="tabLog">Team Log</button>
   </div>
+  <div id="pvBar" class="pvbar" hidden><span>🔒 This app cannot see your Google account, Gmail or phone data.</span><button type="button" id="pvRead">Read privacy</button><button type="button" class="x" id="pvOk" aria-label="Close">×</button></div>
   <div id="msg" role="status"></div>
   <div id="locHelp" class="lochelp" hidden>
     <div class="lhbtns"><button type="button" id="lhFix">Fix location</button><button type="button" id="lhSkip">Continue without location</button></div>
@@ -246,6 +263,53 @@
     <div class="status" id="logNow" style="margin-top:12px" hidden></div>
     <div class="recent" id="logList"></div>
   </section>
+  <p class="pvfoot">🔒 <button type="button" class="pvlink" id="pvFoot">Privacy &amp; data use</button></p>
+</div>
+
+<div id="pvWrap" class="pvwrap" hidden role="dialog" aria-modal="true" aria-labelledby="pvTitle">
+  <div class="pvbox">
+    <div class="pvhead"><h2 id="pvTitle">Privacy &amp; data use</h2></div>
+    <div class="pvlang"><button type="button" class="chip on" id="pvEn">English</button><button type="button" class="chip" id="pvBn">বাংলা</button></div>
+    <div id="pvTextEn"><h3>What this app collects</h3><ul>
+<li>Your name (you select it) and your 4-digit PIN.</li>
+<li>Your phone's location <b>only at the moment you tap a button</b> (Check In, Check Out or a home-visit step). The app never tracks you in the background.</li>
+<li>Visit details you type: patient ID, patient location, patient name and contact (optional), treatment, notes and TA bill.</li>
+<li>The time of each action, taken from the server clock.</li></ul>
+<h3>What this app does NOT do</h3><ul>
+<li>It does not ask you to sign in to Google and <b>cannot see your Gmail, Google Drive, contacts, photos, files, messages or other apps</b>.</li>
+<li>No advertising, tracking, analytics or cookies.</li>
+<li>Your data is not sold or shared with anyone outside the clinic.</li></ul>
+<h3>Where your data is saved</h3><ul>
+<li>Only in Vision Physiotherapy Center's private Google Sheet, through a Google Apps Script owned by the clinic admin.</li>
+<li>This page is hosted on GitHub and uses Google Fonts for the text. Like any website, these services can see your internet address and phone/browser type when the page opens. They do not receive your name, PIN, location or visit details.</li></ul>
+<h3>Who can see it</h3><ul>
+<li>The clinic admin and authorised management can see all attendance and visit records.</li>
+<li>All staff can see recent check-in times and the Team Log of home visits (patient name, ID, area, treatment and notes). Patient phone numbers are not shown there.</li></ul>
+<h3>Saved on your phone</h3><ul>
+<li>Only your selected name, your PIN and the last tab you used, so you don't have to type them every day. Tap "Not you? Forget PIN on this phone" to remove your PIN.</li></ul>
+<h3>Questions or corrections</h3>
+<p>Contact Dr. Zihad Chowdhury, Clinical Team Leader. If any of your records is wrong, ask the admin to correct it.</p></div>
+    <div id="pvTextBn" hidden><h3>এই app কী তথ্য নেয়</h3><ul>
+<li>আপনার নাম (আপনি নিজে select করেন) এবং আপনার ৪ সংখ্যার PIN।</li>
+<li>আপনার ফোনের location, <b>শুধু যখন আপনি কোনো button চাপেন</b> (Check In, Check Out বা home visit-এর কোনো ধাপ)। App কখনো background-এ আপনাকে track করে না।</li>
+<li>আপনি যা লিখেন: patient ID, patient-এর location, patient-এর নাম ও নম্বর (ঐচ্ছিক), treatment, notes এবং TA bill।</li>
+<li>প্রতিটি কাজের সময়, যা server-এর ঘড়ি থেকে নেওয়া হয়।</li></ul>
+<h3>এই app যা করে না</h3><ul>
+<li>Google-এ sign in করতে বলে না, এবং <b>আপনার Gmail, Google Drive, contacts, ছবি, file, message বা অন্য কোনো app দেখতে পারে না</b>।</li>
+<li>কোনো বিজ্ঞাপন, tracking, analytics বা cookie নেই।</li>
+<li>আপনার তথ্য clinic-এর বাইরে কারো কাছে বিক্রি বা শেয়ার করা হয় না।</li></ul>
+<h3>তথ্য কোথায় সংরক্ষণ হয়</h3><ul>
+<li>শুধু Vision Physiotherapy Center-এর private Google Sheet-এ, clinic admin-এর নিজস্ব Google Apps Script-এর মাধ্যমে।</li>
+<li>এই page টি GitHub-এ host করা এবং লেখার জন্য Google Fonts ব্যবহার করে। যেকোনো website-এর মতো, page খোলার সময় এরা আপনার internet address এবং ফোন/browser-এর ধরন দেখতে পারে। আপনার নাম, PIN, location বা visit-এর তথ্য এরা পায় না।</li></ul>
+<h3>কে দেখতে পারে</h3><ul>
+<li>Clinic admin এবং অনুমোদিত management সব attendance ও visit-এর রেকর্ড দেখতে পারেন।</li>
+<li>সব staff সাম্প্রতিক check-in-এর সময় এবং home visit-এর Team Log (patient-এর নাম, ID, এলাকা, treatment ও notes) দেখতে পারেন। Patient-এর ফোন নম্বর সেখানে দেখানো হয় না।</li></ul>
+<h3>আপনার ফোনে যা থাকে</h3><ul>
+<li>শুধু আপনার select করা নাম, PIN এবং শেষ যে tab ব্যবহার করেছেন, যাতে প্রতিদিন আবার লিখতে না হয়। PIN মুছতে "Not you? Forget PIN on this phone" চাপুন।</li></ul>
+<h3>প্রশ্ন বা সংশোধন</h3>
+<p>Dr. Zihad Chowdhury, Clinical Team Leader-এর সাথে যোগাযোগ করুন। আপনার কোনো রেকর্ড ভুল হলে admin-কে ঠিক করতে বলুন।</p></div>
+    <button type="button" class="pvclose" id="pvClose">Close</button>
+  </div>
 </div>
 
 <script>
@@ -643,6 +707,17 @@
     });
   }
   ['input','change'].forEach(function(ev){document.addEventListener(ev,paint)});
+
+  // ---- privacy notice: a banner until dismissed, a footer link always ----
+  function openPrivacy(){$('pvWrap').hidden=false;document.body.style.overflow='hidden'}
+  function closePrivacy(){$('pvWrap').hidden=true;document.body.style.overflow='';store('privacySeen','1');$('pvBar').hidden=true}
+  function pvLang(bnOn){$('pvTextBn').hidden=!bnOn;$('pvTextEn').hidden=bnOn;$('pvBn').classList.toggle('on',bnOn);$('pvEn').classList.toggle('on',!bnOn);$('pvTitle').textContent=bnOn?'গোপনীয়তা ও তথ্য ব্যবহার':'Privacy & data use'}
+  $('pvFoot').onclick=openPrivacy; $('pvRead').onclick=openPrivacy; $('pvClose').onclick=closePrivacy;
+  $('pvOk').onclick=function(){store('privacySeen','1');$('pvBar').hidden=true};
+  $('pvEn').onclick=function(){pvLang(false)}; $('pvBn').onclick=function(){pvLang(true)};
+  $('pvWrap').onclick=function(e){if(e.target===this)closePrivacy()};
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('pvWrap').hidden)closePrivacy()});
+  if(!load('privacySeen'))$('pvBar').hidden=false;
 
   // ---- start ----
   google.script.run.withSuccessHandler(function(c){
